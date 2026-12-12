@@ -47,7 +47,7 @@ services:
   #   docker service scale woo-woohub_migrate=0
   # Passa pelo mesmo gate de licença do app: sem chave válida o job não roda.
   migrate:
-    image: ${DOCKER_IMAGE:-ghcr.io/woohub/app}:${WOHUB_TAG:-1.6.4}
+    image: ${DOCKER_IMAGE:-ghcr.io/fluowai/woohub2}:${WOHUB_TAG:-teste}
     command: ["sh", "scripts/migrate.sh"]
     environment:
       <<: *license-env
@@ -72,7 +72,7 @@ services:
           memory: 512m
 
   app:
-    image: ${DOCKER_IMAGE:-ghcr.io/woohub/app}:${WOHUB_TAG:-1.6.4}
+    image: ${DOCKER_IMAGE:-ghcr.io/fluowai/woohub2}:${WOHUB_TAG:-teste}
     ports:
       - "3000:3000"
     environment:
