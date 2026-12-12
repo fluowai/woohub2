@@ -225,7 +225,7 @@ export function SessionManager({ user }: { user: any }) {
                     />
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     {/* Cota do plano: instâncias usadas / limite */}
                     {quota && (
                         <span
@@ -284,7 +284,7 @@ export function SessionManager({ user }: { user: any }) {
             {/* Table matching Screen 2 */}
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full min-w-[560px] text-left border-collapse">
                         <thead>
                             <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50/50">
                                 <th className="py-3 px-5">Nome</th>

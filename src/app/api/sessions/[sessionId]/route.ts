@@ -54,8 +54,19 @@ export async function GET(
         }
 
         let me = null;
-        if (isConnected && instance?.socket?.user) {
-            me = instance.socket.user;
+        if (isConnected) {
+            const socketUser = instance?.socket?.user;
+            const phone = instance?.linkedPhone
+                || session.linkedPhone
+                || socketUser?.id?.split(":")[0]?.split("@")[0]
+                || null;
+            if (socketUser || phone) {
+                me = {
+                    id: phone || socketUser?.id || "",
+                    name: socketUser?.name || phone || "",
+                    phone,
+                };
+            }
         }
 
         return NextResponse.json({

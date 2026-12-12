@@ -177,27 +177,29 @@ export function Navbar({ appName, userRole }: NavbarProps) {
         pathname.startsWith("/dashboard/super-admin") ? "Super Admin" : "Painel";
 
     return (
-        <header className="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20 w-full shadow-xs">
-            <div className="flex items-center gap-4 flex-1">
+        <header className="bg-white border-b border-slate-200 h-16 flex items-center justify-between gap-2 px-3 sm:px-6 sticky top-0 z-20 w-full min-w-0 shadow-xs">
+            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                 <MobileNav appName={appName} theme={theme} userRole={effectiveRole} />
 
                 {/* Breadcrumbs matching mockup */}
-                <div className="flex items-center gap-1.5 text-xs font-medium">
-                    <span className="text-slate-400">Área de trabalho</span>
-                    <span className="text-slate-300">/</span>
-                    <span className="text-slate-700 font-semibold">{breadcrumbLabel}</span>
+                <div className="flex items-center gap-1.5 text-xs font-medium min-w-0 truncate">
+                    <span className="hidden sm:inline text-slate-400">Área de trabalho</span>
+                    <span className="hidden sm:inline text-slate-300">/</span>
+                    <span className="text-slate-700 font-semibold truncate">{breadcrumbLabel}</span>
                 </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                 {/* Role Pill matching mockup (e.g. 👑 Mega Admin) */}
                 <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-2xs">
                     <span className="text-amber-500 text-xs">👑</span>
                     <span>{displayRole}</span>
                 </div>
 
-                {/* Instance selector for client/admin */}
-                <SessionSelector theme={theme} />
+                {/* Seletor de instância: só cliente final */}
+                {effectiveRole !== "MEGA_ADMIN" && effectiveRole !== "SUPER_ADMIN" && effectiveRole !== "SUPERADMIN" && (
+                    <SessionSelector theme={theme} />
+                )}
 
                 {/* Notifications Popover */}
                 <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -211,7 +213,7 @@ export function Navbar({ appName, userRole }: NavbarProps) {
                         </button>
                     </PopoverTrigger>
                     <PopoverContent
-                        className="w-80 p-0 rounded-xl border border-slate-200 shadow-xl bg-white"
+                        className="w-[min(20rem,calc(100vw-2rem))] p-0 rounded-xl border border-slate-200 shadow-xl bg-white"
                         align="end"
                     >
                         <div className="p-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50/50">

@@ -8,6 +8,8 @@ import { UpdateChecker } from "@/components/dashboard/update-checker";
 import { RegistrationWarning } from "@/components/dashboard/registration-warning";
 import { RoleThemeProvider } from "@/components/dashboard/role-theme";
 import { prisma } from "@/lib/prisma";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { logger } from "@/lib/logger";
 import { Toaster } from "sonner";
 import pkg from "../../../package.json";
@@ -52,6 +54,24 @@ export default async function DashboardLayout({
             }
         } catch (e) {
             logger.error("DashboardLayout", "Failed to resolve dbUser role:", e);
+        }
+    }
+
+    // Guard de papéis: Mega Admin só plataforma; Super só revenda; cliente
+    // nunca mega/super. Única exceção: Mega em modo suporte explícito à
+    // revenda (?supportResellerId=, auditado nas APIs super-admin).
+    {
+        const h = await headers();
+        const pathname = h.get("x-woohub-pathname") || "";
+        const search = h.get("x-woohub-search") || "";
+        const supportMode = pathname.startsWith("/dashboard/super-admin") && new URLSearchParams(search).has("supportResellerId");
+        if (pathname && userRole === "MEGA_ADMIN" && !supportMode) {
+            const allowed = pathname.startsWith("/dashboard/mega-admin") || pathname === "/dashboard/plans" || pathname.startsWith("/dashboard/system-monitor");
+            if (!allowed) redirect("/dashboard/mega-admin");
+        } else if (pathname && (userRole === "SUPER_ADMIN" || userRole === "SUPERADMIN")) {
+            if (!pathname.startsWith("/dashboard/super-admin")) redirect("/dashboard/super-admin");
+        } else if (pathname && userRole && userRole !== "MEGA_ADMIN") {
+            if (pathname.startsWith("/dashboard/mega-admin") || pathname.startsWith("/dashboard/super-admin")) redirect("/dashboard");
         }
     }
 
@@ -117,7 +137,7 @@ export default async function DashboardLayout({
                                 <Navbar appName={appName} userRole={userRole} />
 
                                 {/* Scrollable Main View */}
-                                <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 styled-scrollbar bg-slate-50/60">
+                                <main className="flex-1 overflow-auto overflow-x-hidden min-w-0 p-3 sm:p-6 lg:p-8 styled-scrollbar bg-slate-50/60">
                                     {children}
                                 </main>
                             </div>
