@@ -76,6 +76,17 @@ export function validateInteractive(payload: unknown): string | null {
           }
         }
       }
+      // Contrato WhatsApp Business: CTA (url/copy/call) não mistura com
+      // quick_reply e são no máximo 2 por mensagem. Misturar faz o cliente
+      // descartar a mensagem em silêncio (SENT sem aparecer no aparelho).
+      const ctaCount = p.buttons.filter((b) => b.type && b.type !== "reply").length;
+      const replyCount = p.buttons.length - ctaCount;
+      if (ctaCount > 2) {
+        return "No máximo 2 botões de ação (link, copiar, ligar) por mensagem; envie o restante em outra mensagem";
+      }
+      if (ctaCount > 0 && replyCount > 0) {
+        return "Botões de ação (link, copiar, ligar) não podem misturar com botões de resposta na mesma mensagem; envie em mensagens separadas";
+      }
       break;
     }
 
@@ -227,7 +238,10 @@ export function buildInteractiveContent(payload: InteractivePayload): proto.IMes
   if (payload.footer) {
     interactiveMessage.footer = { text: payload.footer };
   }
-  return { viewOnceMessage: { message: { interactiveMessage } } };
+  // Sem viewOnceMessage: o wrapper faz clientes atuais (Android/iOS/Web)
+  // descartarem a mensagem interativa em silêncio — relay aceita (SENT),
+  // mas nada aparece no aparelho. Formato puro + nós biz/bot no relay.
+  return { interactiveMessage };
 }
 
 /**
