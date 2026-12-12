@@ -5,6 +5,10 @@ export default defineConfig({
     resolve: {
         alias: {
             "@": path.resolve(__dirname, "src"),
+            // O generator do Prisma usa output customizado (src/generated/prisma)
+            // e o tsconfig mapeia @prisma/client para lá; sem este alias o Vitest
+            // resolve o stub de node_modules ("did not initialize yet").
+            "@prisma/client": path.resolve(__dirname, "src/generated/prisma"),
             // next-auth importa `next/server` como subpath ESM; o pacote next não
             // declara `exports`, então o Vitest precisa do arquivo explícito.
             "next/server": path.resolve(__dirname, "node_modules/next/server.js"),
