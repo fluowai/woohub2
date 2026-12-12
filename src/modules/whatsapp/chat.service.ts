@@ -5,6 +5,7 @@ import { toPhoneJid, resolveWhatsAppJid } from "@/lib/phone";
 import { waManager } from "@/modules/whatsapp/manager";
 import { onMessageSent } from "@/lib/webhook";
 import Sticker from "wa-sticker-formatter";
+import { sendInteractive, type InteractivePayload } from "@/modules/whatsapp/interactive";
 import { safeFetch } from "@/lib/security/ssrf";
 
 /**
@@ -382,6 +383,34 @@ export class ChatService {
         }
 
         return sendResult;
+    }
+
+    /**
+     * Envia mensagem interativa (botões/lista/enquete) via native flow.
+     * Retorno = aceitação pelo canal (relay), não entrega nem renderização.
+     */
+    static async sendInteractiveMessage(sessionId: string, jid: string, payload: InteractivePayload) {
+        const instance = waManager.getInstance(sessionId);
+        if (!instance || !instance.socket) {
+            throw new Error("WhatsApp session is disconnected or not found");
+        }
+        const targetJid = await resolveWhatsAppJid(jid, {
+            sessionId,
+            socket: instance.socket,
+        });
+        const result = await sendInteractive(instance.socket, targetJid, payload);
+
+        // Webhook/persistência no mesmo caminho do texto (não bloqueante).
+        try {
+            onMessageSent(sessionId, {
+                key: { id: result.key.id, remoteJid: targetJid, fromMe: true },
+                message: { conversation: payload.text },
+                messageTimestamp: Math.floor(Date.now() / 1000),
+            }).catch((e) => console.error("Webhook error:", e));
+        } catch {
+            // não bloqueante
+        }
+        return result;
     }
 
     /**

@@ -873,6 +873,38 @@ function extractMessageContent(msg: any): { type: string, content: string, capti
     } else if (messageContent.contactMessage) {
         messageType = "CONTACT";
         text = messageContent.contactMessage.displayName || "";
+    } else if (
+        messageContent.interactiveResponseMessage ||
+        messageContent.buttonsResponseMessage ||
+        messageContent.listResponseMessage ||
+        messageContent.templateButtonReplyMessage
+    ) {
+        // Clique em botão/lista: content = id escolhido (o que o cliente enviou
+        // em buttons[].id / rows[].id); sem id, cai para o texto exibido.
+        messageType = "INTERACTIVE_RESPONSE";
+        const native = messageContent.interactiveResponseMessage?.nativeFlowResponseMessage;
+        let selectedId = "";
+        if (native?.paramsJson) {
+            try {
+                const params = JSON.parse(native.paramsJson);
+                selectedId = params.id || params.display_text || "";
+            } catch { /* paramsJson inválido: usa o body abaixo */ }
+        }
+        text =
+            selectedId ||
+            messageContent.buttonsResponseMessage?.selectedButtonId ||
+            messageContent.listResponseMessage?.singleSelectReply?.selectedRowId ||
+            messageContent.templateButtonReplyMessage?.selectedId ||
+            messageContent.interactiveResponseMessage?.body?.text ||
+            messageContent.buttonsResponseMessage?.selectedDisplayText ||
+            messageContent.listResponseMessage?.title ||
+            "";
+    } else if (messageContent.interactiveMessage) {
+        messageType = "INTERACTIVE";
+        text = messageContent.interactiveMessage.body?.text || "";
+    } else if (messageContent.pollCreationMessage) {
+        messageType = "POLL";
+        text = messageContent.pollCreationMessage.name || "";
     }
 
     return { type: messageType, content: text, caption };
