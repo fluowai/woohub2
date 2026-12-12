@@ -9,6 +9,7 @@ import { HttpError, badRequest, requireUser, v1Accepted, v1ErrorResponse, v1Ok }
 import { requireInstance, toJid } from "@/lib/v1/instance";
 import { idempotencyKey, requestFingerprint, withIdempotency } from "@/lib/v1/idempotency";
 import { mapMessage } from "@/lib/v1/message";
+import { interactiveFieldsSchema, toInteractivePayload } from "@/lib/v1/interactive-payload";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,10 @@ const sendSchema = z
         caption: z.string().optional(),
         mentions: z.array(z.string()).optional(),
         quoted_message_id: z.string().optional(),
+        ...interactiveFieldsSchema,
+    })
+    .refine((body) => !(body.media_url && (body.buttons || body.list || body.poll)), {
+        message: "Mensagem interativa (buttons/list/poll) não combina com media_url",
     })
     .refine((body) => !!body.text !== !!body.media_url, {
         message: "Informe exatamente um dos campos: text ou media_url",
@@ -77,9 +82,37 @@ export async function POST(
 
         const execute = async () => {
             const jid = toJid(parsed.data.to);
+
+            // Interativo (botões/lista/enquete): valida antes de exigir conexão,
+            // para o erro de payload ser 400 mesmo com a instância desconectada.
+            const interactive = toInteractivePayload(parsed.data);
+            if (interactive && "error" in interactive) throw badRequest(interactive.error);
+
             const live = waManager.getInstance(ref.sessionId);
             if (!live?.socket) {
                 throw new HttpError(409, "instance_not_connected", "Instância não está conectada");
+            }
+
+            if (interactive) {
+                try {
+                    const result = await ChatService.sendInteractiveMessage(ref.sessionId, jid, interactive.payload);
+                    const local = await prisma.message.findFirst({
+                        where: { sessionId: ref.id, keyId: result.key.id },
+                        select: { id: true, status: true },
+                    });
+                    // SENT = aceito pelo canal; entrega/renderização só via polling/webhook.
+                    return v1Ok({
+                        status: local?.status ?? "SENT",
+                        type: interactive.payload.kind,
+                        message_id: local?.id ?? null,
+                        key_id: result.key.id,
+                        to: jid,
+                    });
+                } catch (error) {
+                    if (error instanceof HttpError) throw error;
+                    const message = error instanceof Error ? error.message : String(error);
+                    throw new HttpError(422, "send_failed", `Falha no envio interativo: ${message}`);
+                }
             }
 
             if (parsed.data.text) {

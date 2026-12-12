@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { toast } from "sonner";
 import { ArrowLeft, Play, Square, RotateCcw, LogOut, Power, Trash2, QrCode, Activity, HardDrive, Wifi, MemoryStick, Copy, Check, AlertTriangle, Phone } from "lucide-react";
 import Link from "next/link";
+import TestInteractiveCard from "@/components/sessions/test-interactive-card";
 import { io, Socket } from "socket.io-client";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -603,6 +604,8 @@ export default function SessionDetailPage() {
                     </p>
                 </CardContent>
             </Card>
+
+            <TestInteractiveCard sessionId={sessionId} />
         </div>
     );
 }

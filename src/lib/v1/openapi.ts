@@ -366,6 +366,11 @@ export function getV1Spec() {
                         "proteção SSRF e a cota é conferida novamente na entrega). `SENT` significa enviada ao " +
                         "WhatsApp, **não** entregue ao destinatário: acompanhe por " +
                         "`GET /api/v1/instances/{instanceId}/messages/{messageId}`.\n\n" +
+                        "**Interativo:** com `text` + um de `buttons` (1–3 botões `id`/`title`, tipos " +
+                        "`reply`|`url`|`copy`|`call`), `list` (lista `single_select`, até 10 linhas) ou " +
+                        "`poll` (enquete, 2–12 opções), a resposta traz `type: buttons|list|poll`. " +
+                        "`title`/`footer` são opcionais. Botões/lista usam native flow do WhatsApp; " +
+                        "a renderização pode variar por aparelho/versão — `SENT` não a confirma.\n\n" +
                         "Use o cabeçalho `Idempotency-Key` para tornar o envio seguro contra repetição.",
                     parameters: [
                         ...instanceParam(),
@@ -396,6 +401,58 @@ export function getV1Spec() {
                                 caption: { type: "string" },
                                 mentions: { type: "array", items: { type: "string" } },
                                 quoted_message_id: { type: "string" },
+                                title: { type: "string", maxLength: 60, description: "Título opcional (botões/lista)." },
+                                footer: { type: "string", maxLength: 60, description: "Rodapé opcional (botões/lista)." },
+                                buttons: {
+                                    type: "array", minItems: 1, maxItems: 3,
+                                    description: "Botões interativos (exige `text`).",
+                                    items: {
+                                        type: "object", required: ["id", "title"],
+                                        properties: {
+                                            id: { type: "string", maxLength: 64 },
+                                            title: { type: "string", maxLength: 20 },
+                                            type: { type: "string", enum: ["reply", "url", "copy", "call"], default: "reply" },
+                                            url: { type: "string", format: "uri", description: "Obrigatório se type=url (https)." },
+                                            copy_code: { type: "string", description: "Obrigatório se type=copy." },
+                                            phone: { type: "string", description: "Obrigatório se type=call (só dígitos com DDI)." },
+                                        },
+                                    },
+                                },
+                                list: {
+                                    type: "object", required: ["button_text", "sections"],
+                                    description: "Lista interativa (exige `text`; até 10 linhas no total).",
+                                    properties: {
+                                        button_text: { type: "string", maxLength: 20 },
+                                        sections: {
+                                            type: "array", minItems: 1, maxItems: 10,
+                                            items: {
+                                                type: "object", required: ["rows"],
+                                                properties: {
+                                                    title: { type: "string", maxLength: 24 },
+                                                    rows: {
+                                                        type: "array", minItems: 1,
+                                                        items: {
+                                                            type: "object", required: ["id", "title"],
+                                                            properties: {
+                                                                id: { type: "string", maxLength: 64 },
+                                                                title: { type: "string", maxLength: 24 },
+                                                                description: { type: "string", maxLength: 72 },
+                                                            },
+                                                        },
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                                poll: {
+                                    type: "object", required: ["options"],
+                                    description: "Enquete (exige `text` como pergunta).",
+                                    properties: {
+                                        options: { type: "array", items: { type: "string", maxLength: 100 }, minItems: 2, maxItems: 12 },
+                                        selectable_count: { type: "integer", minimum: 1, maximum: 12, default: 1 },
+                                    },
+                                },
                             },
                         },
                         { to: "5511999999999", text: "Olá!" }
