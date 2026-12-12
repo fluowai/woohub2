@@ -18,8 +18,10 @@ export const interactiveFieldsSchema = {
                 title: z.string().min(1).max(20),
                 type: z.enum(["reply", "url", "copy", "call"]).optional(),
                 url: z.string().url().optional(),
-                copy_code: z.string().min(1).max(64).optional(),
-                phone: z.string().regex(/^\d{8,15}$/).optional(),
+                // Pix copia e cola passa de 150 caracteres: limite generoso.
+                copy_code: z.string().min(1).max(1024).optional(),
+                // Aceita +55 (48) 99999-9999; normalizado para dígitos abaixo.
+                phone: z.string().regex(/^\+?[\d\s()-]{8,20}$/).optional(),
             })
         )
         .min(1)
@@ -73,7 +75,18 @@ export function toInteractivePayload(body: InteractiveFields): { payload: Intera
 
     let payload: InteractivePayload;
     if (body.buttons) {
-        payload = { kind: "buttons", text: body.text, title: body.title, footer: body.footer, buttons: body.buttons };
+        payload = {
+            kind: "buttons",
+            text: body.text,
+            title: body.title,
+            footer: body.footer,
+            buttons: body.buttons.map((b) => ({
+                ...b,
+                url: b.url?.trim(),
+                copy_code: b.copy_code?.trim(),
+                phone: b.phone?.replace(/\D/g, ""),
+            })),
+        };
     } else if (body.list) {
         payload = {
             kind: "list",

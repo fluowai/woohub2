@@ -67,12 +67,12 @@ export function validateInteractive(payload: unknown): string | null {
             return "Tipo url exige campo url válido (https)";
           }
         } else if (btn.type === "copy") {
-          if (!btn.copy_code) {
-            return "Tipo copy exige campo copy_code";
+          if (!btn.copy_code || btn.copy_code.length > 1024) {
+            return "Tipo copy exige campo copy_code de 1 a 1024 caracteres (Pix copia e cola cabe)";
           }
         } else if (btn.type === "call") {
-          if (!btn.phone || !/^\d{8,15}$/.test(btn.phone)) {
-            return "Tipo call exige campo phone com 8 a 15 dígitos";
+          if (!btn.phone || !/^\d{8,15}$/.test(btn.phone.replace(/\D/g, ""))) {
+            return "Tipo call exige campo phone com DDI, 8 a 15 dígitos";
           }
         }
       }
@@ -193,7 +193,7 @@ export function buildNativeFlowButtons(payload: InteractivePayload): { name: str
         params = { display_text: btn.title, copy_code: btn.copy_code };
       } else if (btn.type === "call") {
         name = "cta_call";
-        params = { display_text: btn.title, phone_number: btn.phone };
+        params = { display_text: btn.title, phone_number: `+${(btn.phone ?? "").replace(/\D/g, "")}` };
       } else {
         // reply (padrão)
         name = "quick_reply";

@@ -23,7 +23,7 @@ describe("botões interativos (native flow)", () => {
         expect(JSON.parse(buttons[0].buttonParamsJson)).toEqual({ display_text: "Sim", id: "sim" });
         expect(JSON.parse(buttons[1].buttonParamsJson)).toMatchObject({ url: "https://exemplo.com", merchant_url: "https://exemplo.com" });
         expect(JSON.parse(buttons[2].buttonParamsJson)).toMatchObject({ copy_code: "ABC123" });
-        expect(JSON.parse(buttons[3].buttonParamsJson)).toMatchObject({ phone_number: "5511999999999" });
+        expect(JSON.parse(buttons[3].buttonParamsJson)).toMatchObject({ phone_number: "+5511999999999" });
     });
 
     it("lista vira single_select e omite description vazia", () => {
@@ -91,6 +91,20 @@ describe("botões interativos (native flow)", () => {
         })).toMatch(/10/);
         expect(validateInteractive({ kind: "poll", text: "?", options: ["só uma"] })).toMatch(/2 e 12/);
         expect(validateInteractive({ kind: "poll", text: "?", options: ["a", "a"] })).toMatch(/únicas/);
+        // Pix copia e cola (longo) cabe no botão copiar; telefone formatado é aceito
+        const pix = "00020126580014BR.GOV.BCB.PIX0136" + "a".repeat(140) + "5204000053039865802BR6304ABCD";
+        expect(validateInteractive({
+            kind: "buttons", text: "Pague no Pix",
+            buttons: [
+                { id: "pix", title: "Copiar Pix", type: "copy", copy_code: pix },
+                { id: "ligar", title: "Ligar", type: "call", phone: "+55 (48) 99999-9999" },
+                { id: "site", title: "Abrir link", type: "url", url: "https://wootech.com.br" },
+            ],
+        })).toBeNull();
+        expect(validateInteractive({
+            kind: "buttons", text: "Oi",
+            buttons: [{ id: "pix", title: "Copiar", type: "copy", copy_code: "x".repeat(1025) }],
+        })).toMatch(/1024/);
     });
 
     it("sendInteractive faz relay com additionalNodes; enquete usa sendMessage", async () => {
