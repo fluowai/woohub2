@@ -16,7 +16,19 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ status: false, message: "Unauthorized", error: "Unauthorized" }, { status: 401 });
     }
     if (!user.tenantId) {
-        return NextResponse.json({ status: false, message: "No company associated with this user", error: "No company" }, { status: 400 });
+        // Mega Admin (plataforma) não tem tenant: resposta coerente 200,
+        // sem 400 no console. Shape igual ao snapshot (mode/limits/usage).
+        return NextResponse.json({
+            status: true,
+            message: "Platform usage (no tenant)",
+            data: {
+                mode: "platform",
+                tenantId: null,
+                plan: null,
+                limits: { maxInstances: null },
+                usage: { instancesUsed: 0, requestsUsed: 0 },
+            },
+        });
     }
 
     try {

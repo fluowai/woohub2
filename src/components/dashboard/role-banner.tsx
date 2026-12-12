@@ -15,18 +15,18 @@ export function RoleBanner({ userRole }: RoleBannerProps = {}) {
     const role = userRole || session?.user?.role;
 
     const supportMode = pathname.startsWith("/dashboard/super-admin") && Boolean(searchParams.get("supportResellerId"));
-    const isMega = !supportMode && (role === "MEGA_ADMIN" || pathname.includes("/mega-admin"));
-    const isSuper = supportMode || role === "SUPER_ADMIN" || role === "SUPERADMIN" || pathname.includes("/super-admin");
+    const isMega = !supportMode && role === "MEGA_ADMIN";
+    const isSuper = supportMode || role === "SUPER_ADMIN" || role === "SUPERADMIN";
 
     if (!isMega && !isSuper) {
         return null;
     }
 
     return (
-        <div className="w-full bg-[#f8fafc] border-b border-slate-200 px-6 py-2.5 flex items-center justify-between text-xs select-none z-30">
+        <div className="w-full bg-[#f8fafc] border-b border-slate-200 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 text-xs select-none z-30 min-w-0">
             <div className="flex items-center gap-3">
-                <span className="bg-gradient-to-r from-[#FF7A1A] to-[#FF5500] text-white font-bold px-3 py-1 rounded-md text-[11px] tracking-wide uppercase shadow-xs">
-                    {isMega ? "MEGA ADMIN • Dono da API" : "SUPER ADMIN • Revenda white label"}
+                <span className="bg-gradient-to-r from-[#FF7A1A] to-[#FF5500] text-white font-bold px-2 sm:px-3 py-1 rounded-md text-[10px] sm:text-[11px] tracking-wide uppercase shadow-xs whitespace-nowrap">
+                    {supportMode ? "MODO SUPORTE • Mega Admin na revenda" : isMega ? "MEGA ADMIN • Dono da API" : "SUPER ADMIN • Revenda white label"}
                 </span>
                 <span className="text-slate-600 font-normal text-xs hidden sm:inline">
                     {isMega
@@ -35,7 +35,7 @@ export function RoleBanner({ userRole }: RoleBannerProps = {}) {
                 </span>
             </div>
             <div className="flex items-center gap-4">
-                <div className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase">
+                <div className="hidden md:block text-[11px] font-semibold text-slate-400 tracking-wider uppercase whitespace-nowrap">
                     DADOS REAIS DO BANCO
                 </div>
             </div>

@@ -60,7 +60,7 @@ export function SidebarShell({ appName, userName, userEmail, version, userRole }
     return (
         <aside
             className={`
-                bg-[#0B111E] border-r border-slate-800/80 text-slate-300
+                bg-white border-r border-slate-200 text-slate-800
                 hidden md:flex flex-col h-full sticky left-0 top-0 z-20
                 shadow-xl
                 transition-all duration-300 ease-in-out
@@ -68,7 +68,7 @@ export function SidebarShell({ appName, userName, userEmail, version, userRole }
             `}
         >
             {/* Logo / Brand matching mockup */}
-            <div className={`relative border-b border-slate-800/60 transition-all duration-300 ${isCollapsed ? "px-2 py-4 flex justify-center" : "px-5 py-5"}`}>
+            <div className={`relative border-b border-slate-200 transition-all duration-300 ${isCollapsed ? "px-2 py-4 flex justify-center" : "px-5 py-5"}`}>
                 {isCollapsed ? (
                     <div className="flex justify-center" title="WOOTECH">
                         <WooTechLogo variant="icon" iconSize={30} />
@@ -76,12 +76,12 @@ export function SidebarShell({ appName, userName, userEmail, version, userRole }
                 ) : (
                     <div>
                         <div className="flex items-center justify-between">
-                            <WooTechLogo variant="sidebar" iconSize={36} colorMode="dark" />
+                            <WooTechLogo variant="sidebar" iconSize={36} colorMode="light" />
                         </div>
-                        <div className="mt-3 pt-2.5 border-t border-slate-800/60 flex items-center justify-between text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                        <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between text-[10px] font-bold tracking-wider text-slate-500 uppercase">
                             <span>PAINEL PRINCIPAL</span>
-                            <span className="flex items-center gap-1.5 text-emerald-400">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span className="flex items-center gap-1.5 text-emerald-600">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                 ONLINE
                             </span>
                         </div>
@@ -95,7 +95,7 @@ export function SidebarShell({ appName, userName, userEmail, version, userRole }
             {/* User Footer matching mockup card */}
             <div 
                 suppressHydrationWarning={true}
-                className={`relative border-t border-slate-800/80 bg-[#070B14] transition-all duration-300 ${isCollapsed ? "p-2" : "p-3.5"}`}
+                className={`relative border-t border-slate-200 bg-slate-50 transition-all duration-300 ${isCollapsed ? "p-2" : "p-3.5"}`}
             >
                 {isCollapsed ? (
                     <div suppressHydrationWarning={true} className="flex flex-col items-center gap-2">
@@ -104,7 +104,7 @@ export function SidebarShell({ appName, userName, userEmail, version, userRole }
                         </div>
                         <button
                             onClick={() => signOut({ callbackUrl: "/auth/login" })}
-                            className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800/60 transition-colors"
+                            className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                             title="Sair"
                         >
                             <LogOut size={16} />
@@ -120,15 +120,15 @@ export function SidebarShell({ appName, userName, userEmail, version, userRole }
                                 {displayInitials}
                             </div>
                             <div suppressHydrationWarning={true} className="flex-1 min-w-0">
-                                <p className="text-xs font-bold truncate text-white">{displayName}</p>
-                                <p className="text-[10px] text-slate-400 truncate mt-0.5">{displayEmail}</p>
+                                <p className="text-xs font-bold truncate text-slate-900">{displayName}</p>
+                                <p className="text-[11px] text-slate-500 truncate mt-0.5">{displayEmail}</p>
                                 <p className="text-[9px] font-semibold text-[#FF7A1A] uppercase tracking-wider mt-0.5">
                                     {effectiveRole === "MEGA_ADMIN" ? "Mega Admin" : effectiveRole === "SUPER_ADMIN" ? "Super Admin" : "Administrador"}
                                 </p>
                             </div>
                             <button
                                 onClick={() => signOut({ callbackUrl: "/auth/login" })}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/60 transition-colors"
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                                 title="Encerrar sessão"
                             >
                                 <LogOut size={15} />

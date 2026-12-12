@@ -125,7 +125,7 @@ export default async function DashboardPage() {
         : defaultMockInstances;
 
     return (
-        <div className="space-y-6 max-w-7xl mx-auto">
+        <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto min-w-0">
             {/* Top Greeting Header matching mockup */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
@@ -233,7 +233,7 @@ export default async function DashboardPage() {
             {/* Middle Section: Atividade nos últimos 7 dias (Left) & Instâncias ativas (Right) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Column Left: Atividade nos últimos 7 dias */}
-                <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs flex flex-col justify-between">
+                <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 min-w-0 shadow-xs flex flex-col justify-between">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                         <div>
                             <h2 className="text-base font-bold text-slate-900">

@@ -258,7 +258,7 @@ export default function SettingsPage() {
                     Preferências
                 </h2>
                 <div className="bg-white rounded-2xl border border-slate-200/90 divide-y divide-slate-100 shadow-xs overflow-hidden">
-                    <div className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="p-4 flex items-center justify-between gap-3 min-w-0 hover:bg-slate-50 transition-colors cursor-pointer">
                         <div className="flex items-center gap-3.5">
                             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
                                 <Bell className="h-4 w-4" />
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                         <ChevronRight className="h-4 w-4 text-slate-400" />
                     </div>
 
-                    <div className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="p-4 flex items-center justify-between gap-3 min-w-0 hover:bg-slate-50 transition-colors cursor-pointer">
                         <div className="flex items-center gap-3.5">
                             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
                                 <Clock className="h-4 w-4" />
@@ -284,7 +284,7 @@ export default function SettingsPage() {
                         <ChevronRight className="h-4 w-4 text-slate-400" />
                     </div>
 
-                    <div className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="p-4 flex items-center justify-between gap-3 min-w-0 hover:bg-slate-50 transition-colors cursor-pointer">
                         <div className="flex items-center gap-3.5">
                             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
                                 <Layers className="h-4 w-4" />
@@ -297,7 +297,7 @@ export default function SettingsPage() {
                         <ChevronRight className="h-4 w-4 text-slate-400" />
                     </div>
 
-                    <div className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="p-4 flex items-center justify-between gap-3 min-w-0 hover:bg-slate-50 transition-colors cursor-pointer">
                         <div className="flex items-center gap-3.5">
                             <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
                                 <Shield className="h-4 w-4" />

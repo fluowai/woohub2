@@ -267,7 +267,10 @@ export async function proxy(request: NextRequest) {
             loginUrl.searchParams.set("callbackUrl", pathname);
             return NextResponse.redirect(loginUrl);
         }
-        return NextResponse.next();
+        const headers = new Headers(request.headers);
+        headers.set("x-woohub-pathname", pathname);
+        headers.set("x-woohub-search", request.nextUrl.search);
+        return NextResponse.next({ request: { headers } });
     }
 
     if (pathname === "/") {

@@ -39,13 +39,13 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            ghcr.io/fluowai/woohub2:${{ github.sha }}
-            ghcr.io/fluowai/woohub2:teste
+            ghcr.io/wootechsc/woohub2:${{ github.sha }}
+            ghcr.io/wootechsc/woohub2:teste
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       # Verificação da imagem
       - name: Verificar imagem
         run: |
-          docker buildx imagetools inspect ghcr.io/fluowai/woohub2:teste
+          docker buildx imagetools inspect ghcr.io/wootechsc/woohub2:teste
           echo "Digest: ${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
