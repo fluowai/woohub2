@@ -32,8 +32,14 @@ export async function POST(
 
         const parsed = bodySchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) {
+            const issue = parsed.error.issues[0];
+            const field = issue?.path.join(".");
             return NextResponse.json(
-                { status: false, message: "Corpo inválido", details: parsed.error.flatten() },
+                {
+                    status: false,
+                    message: field ? `Corpo inválido: ${field} — ${issue.message}` : "Corpo inválido",
+                    details: parsed.error.flatten(),
+                },
                 { status: 400 }
             );
         }

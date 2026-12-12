@@ -22,15 +22,18 @@ export default function TestInteractiveCard({ sessionId }: { sessionId: string }
       .filter(Boolean)
       .map((line) => {
         if (mode === "poll") return { title: line };
-        const [id, title] = line.split("|");
-        const t = (title ?? "").trim();
-        const i = (id ?? "").trim();
+        // Sem pipe, a linha inteira é o título e o id é gerado dele
+        // (ex.: "Suporte" -> { id: "suporte", title: "Suporte" }).
+        const [rawId, rawTitle] = line.includes("|") ? line.split("|") : [undefined, line];
+        const t = (rawTitle ?? "").trim() || line;
+        const i = (rawId ?? "").trim();
         const slug = t
           .toLowerCase()
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
-          .replace(/\s+/g, "-");
-        return { id: i || slug, title: t };
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+        return { id: i || slug || t, title: t };
       });
   };
 
