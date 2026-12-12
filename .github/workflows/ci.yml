@@ -82,10 +82,8 @@ jobs:
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v3
-        with:
-          find_prev: true
-          verbose: true
-          report_format: "github"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   sbom:
     name: SBOM Generation
