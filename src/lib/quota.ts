@@ -53,13 +53,25 @@ export class QuotaError extends Error {
     }
 }
 
+// Duck-typing por name/code/status: instanceof falha entre bundles
+// (manager no server custom x rota Next) e o erro comercial virava 500.
+function hasErrorShape(error: unknown, name: string): boolean {
+    const e = error as { name?: unknown; code?: unknown; status?: unknown } | null;
+    return !!e && e.name === name && typeof e.code === "string" &&
+        typeof e.status === "number" && e.status >= 400 && e.status < 500;
+}
+
 export function isQuotaError(error: unknown): error is QuotaError {
-    return error instanceof QuotaError;
+    return error instanceof QuotaError || hasErrorShape(error, "QuotaError");
+}
+
+function isCommercialRuleError(error: unknown): error is CommercialRuleError {
+    return error instanceof CommercialRuleError || hasErrorShape(error, "CommercialRuleError");
 }
 
 /** Shared error response so every route answers the same way. */
 export function quotaErrorResponse(error: unknown): NextResponse | null {
-    if (error instanceof CommercialRuleError) {
+    if (isCommercialRuleError(error)) {
         return NextResponse.json({ status: false, code: error.code, message: error.message, error: error.message }, { status: error.status });
     }
     if (!isQuotaError(error)) return null;

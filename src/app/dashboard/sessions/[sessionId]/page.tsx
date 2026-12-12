@@ -50,6 +50,7 @@ const STATUS_LABELS: Record<string, string> = {
     DISCONNECTED: "Desconectada",
     STARTING: "Iniciando",
     NUMBER_MISMATCH: "Número divergente",
+    LOGGED_OUT: "Deslogada pelo WhatsApp",
 };
 
 export default function SessionDetailPage() {
@@ -315,6 +316,12 @@ export default function SessionDetailPage() {
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
+            {session.status === "LOGGED_OUT" && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 break-words">
+                    <p className="font-bold">O WhatsApp deslogou esta instância (dispositivo removido).</p>
+                    <p className="mt-1">As credenciais antigas foram apagadas e não há reconexão automática. Para voltar: clique em &quot;Obter QR Code&quot; abaixo e escaneie em WhatsApp &gt; Aparelhos conectados &gt; Conectar aparelho.</p>
+                </div>
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
                 <Button variant="ghost" asChild className="self-start">
                     <Link href="/dashboard/sessions">

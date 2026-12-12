@@ -59,6 +59,22 @@ function reviveValue<T>(value: unknown): T {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Baileys entrega centenas de chaves de uma vez (pre-keys/lid-mapping);
+// Promise.all de upserts estoura o pool do Prisma e perde auth state
+// (AUTH_STATE_PERSIST_FAILED). Limitar a concorrência preserva a sessão.
+const AUTH_STATE_CONCURRENCY = 4;
+
+async function runLimited<T>(items: T[], fn: (item: T) => Promise<void>): Promise<void> {
+    let next = 0;
+    const workers = Array.from({ length: Math.min(AUTH_STATE_CONCURRENCY, items.length) }, async () => {
+        while (next < items.length) {
+            const item = items[next++];
+            await fn(item);
+        }
+    });
+    await Promise.all(workers);
+}
+
 export const loadPrismaAuthState = async (
     sessionId: string
 ): Promise<{ state: AuthenticationState; saveCreds: () => Promise<void> }> => {
@@ -130,18 +146,16 @@ export const loadPrismaAuthState = async (
             keys: {
                 get: async (type, ids) => {
                     const data: { [key: string]: SignalDataTypeMap[typeof type] } = {};
-                    await Promise.all(
-                        ids.map(async (id) => {
-                            const value = await readData(type, id);
-                            if (value) {
-                                data[id] = reviveValue<SignalDataTypeMap[typeof type]>(value);
-                            }
-                        })
-                    );
+                    await runLimited(ids, async (id) => {
+                        const value = await readData(type, id);
+                        if (value) {
+                            data[id] = reviveValue<SignalDataTypeMap[typeof type]>(value);
+                        }
+                    });
                     return data;
                 },
                 set: async (data) => {
-                    const tasks: Promise<void>[] = [];
+                    const tasks: Array<() => Promise<void>> = [];
                     for (const category in data) {
                         const categoryData = data[category as keyof typeof data];
                         if (!categoryData) continue;
@@ -149,13 +163,13 @@ export const loadPrismaAuthState = async (
                         for (const id in categoryData) {
                             const value = categoryData[id];
                             if (value) {
-                                tasks.push(writeData(category, id, value));
+                                tasks.push(() => writeData(category, id, value));
                             } else {
-                                tasks.push(removeData(category, id));
+                                tasks.push(() => removeData(category, id));
                             }
                         }
                     }
-                    await Promise.all(tasks);
+                    await runLimited(tasks, (task) => task());
                 },
             },
         },
