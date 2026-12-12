@@ -220,10 +220,41 @@ export function buildNativeFlowButtons(payload: InteractivePayload): { name: str
 
 /**
  * Gera o conteúdo proto IMessage para botões/lista.
+ *
+ * Botões: interactiveMessage/nativeFlowMessage puro, sem viewOnceMessage
+ * (o wrapper faz clientes atuais descartarem em silêncio: relay aceita,
+ * SENT, mas nada aparece no aparelho).
+ *
+ * Lista: listMessage clássica (alternativa ao single_select do native
+ * flow, que também sumia no Android). A lista clássica renderiza no
+ * Android com o aviso de serviço seguro da Meta; o clique volta como
+ * listResponseMessage.singleSelectReply.selectedRowId (já tratado no
+ * webhook). O builder single_select segue em buildNativeFlowButtons
+ * caso precise voltar.
  */
 export function buildInteractiveContent(payload: InteractivePayload): proto.IMessage {
   if (payload.kind === "poll") {
     throw new Error("Poll não usa buildInteractiveContent");
+  }
+
+  if (payload.kind === "list") {
+    return {
+      listMessage: {
+        title: payload.title ?? "",
+        description: payload.text,
+        buttonText: payload.button_text,
+        listType: proto.Message.ListMessage.ListType.SINGLE_SELECT,
+        sections: payload.sections.map((section) => ({
+          title: section.title ?? "",
+          rows: section.rows.map((row) => ({
+            title: row.title,
+            description: row.description ?? "",
+            rowId: row.id,
+          })),
+        })),
+        footerText: payload.footer ?? "",
+      },
+    };
   }
 
   const buttons = buildNativeFlowButtons(payload);
@@ -238,17 +269,47 @@ export function buildInteractiveContent(payload: InteractivePayload): proto.IMes
   if (payload.footer) {
     interactiveMessage.footer = { text: payload.footer };
   }
-  // Sem viewOnceMessage: o wrapper faz clientes atuais (Android/iOS/Web)
-  // descartarem a mensagem interativa em silêncio — relay aceita (SENT),
-  // mas nada aparece no aparelho. Formato puro + nós biz/bot no relay.
   return { interactiveMessage };
 }
 
 /**
  * Retorna os nós adicionais necessários para o relay.
+ *
+ * Native flow (botões): o atributo name do nó native_flow deve ser o
+ * nome do PRIMEIRO botão (quick_reply, cta_url, cta_copy, cta_call...).
+ * "mixed" só vale sem botão ou botão desconhecido — mandar "mixed"
+ * sempre fazia o Android descartar a mensagem em silêncio (SENT sem
+ * aparecer). Nó bot (biz_bot=1) mantido no privado.
+ *
+ * Lista clássica (listMessage): biz hospedado Meta — actual_actors=2,
+ * host_storage=2, privacy_mode_ts (unix em segundos) e
+ * quality_control third_party. É esse nó que faz o cliente renderizar
+ * a lista com o aviso de serviço seguro.
  */
-export function interactiveAdditionalNodes(jid: string): any[] {
+export function interactiveAdditionalNodes(jid: string, payload?: InteractivePayload): any[] {
   const isGroup = jid.endsWith("@g.us");
+
+  if (payload?.kind === "list") {
+    return [
+      {
+        tag: "biz",
+        attrs: {
+          actual_actors: "2",
+          host_storage: "2",
+          privacy_mode_ts: String(Math.floor(Date.now() / 1000)),
+        },
+        content: [
+          {
+            tag: "quality_control",
+            attrs: { source_type: "third_party" },
+          },
+        ],
+      },
+    ];
+  }
+
+  const firstButtonName =
+    payload?.kind === "buttons" ? buildNativeFlowButtons(payload)[0]?.name : undefined;
 
   const baseNodes: any[] = [
     {
@@ -261,7 +322,7 @@ export function interactiveAdditionalNodes(jid: string): any[] {
           content: [
             {
               tag: "native_flow",
-              attrs: { v: "9", name: "mixed" },
+              attrs: { v: "9", name: firstButtonName ?? "mixed" },
             },
           ],
         },
@@ -315,7 +376,7 @@ export async function sendInteractive(
     throw new Error("Falha ao gerar mensagem interativa");
   }
 
-  const additionalNodes = interactiveAdditionalNodes(jid);
+  const additionalNodes = interactiveAdditionalNodes(jid, payload);
 
   await socket.relayMessage(jid, msg.message, {
     messageId: msg.key.id,

@@ -367,9 +367,9 @@ export function getV1Spec() {
                         "WhatsApp, **não** entregue ao destinatário: acompanhe por " +
                         "`GET /api/v1/instances/{instanceId}/messages/{messageId}`.\n\n" +
                         "**Interativo:** com `text` + um de `buttons` (1–3 botões `id`/`title`, tipos " +
-                        "`reply`|`url`|`copy`|`call`), `list` (lista `single_select`, até 10 linhas) ou " +
+                        "`reply`|`url`|`copy`|`call`), `list` (lista clássica, até 10 linhas) ou " +
                         "`poll` (enquete, 2–12 opções), a resposta traz `type: buttons|list|poll`. " +
-                        "`title`/`footer` são opcionais. Botões/lista usam native flow do WhatsApp; " +
+                        "`title`/`footer` são opcionais. Botões usam native flow do WhatsApp e lista usa o formato clássico; " +
                         "a renderização pode variar por aparelho/versão — `SENT` não a confirma.\n\n" +
                         "Use o cabeçalho `Idempotency-Key` para tornar o envio seguro contra repetição.",
                     parameters: [

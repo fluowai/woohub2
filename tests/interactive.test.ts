@@ -57,15 +57,55 @@ describe("botões interativos (native flow)", () => {
         expect(() => buildInteractiveContent({ kind: "poll", text: "?", options: ["a", "b"] })).toThrow();
     });
 
-    it("nós biz/bot: privado leva bot, grupo não", () => {
-        const priv = interactiveAdditionalNodes("5511999999999@s.whatsapp.net");
-        expect(priv.map((n: any) => n.tag)).toEqual(["biz", "bot"]);
-        expect(priv[1].attrs).toEqual({ biz_bot: "1" });
-        expect(priv[0].content[0]).toMatchObject({ tag: "interactive", attrs: { type: "native_flow", v: "1" } });
-        expect(priv[0].content[0].content[0]).toMatchObject({ tag: "native_flow", attrs: { v: "9", name: "mixed" } });
+    it("nó native_flow leva o nome do primeiro botão (mixed só sem botão)", () => {
+        const reply = interactiveAdditionalNodes("5511999999999@s.whatsapp.net", {
+            kind: "buttons", text: "Oi", buttons: [{ id: "sim", title: "Sim" }, { id: "nao", title: "Não" }],
+        });
+        expect(reply.map((n: any) => n.tag)).toEqual(["biz", "bot"]);
+        expect(reply[1].attrs).toEqual({ biz_bot: "1" });
+        expect(reply[0].content[0]).toMatchObject({ tag: "interactive", attrs: { type: "native_flow", v: "1" } });
+        expect(reply[0].content[0].content[0]).toMatchObject({ tag: "native_flow", attrs: { v: "9", name: "quick_reply" } });
 
-        const group = interactiveAdditionalNodes("120363000000000000@g.us");
+        const cta = interactiveAdditionalNodes("5511999999999@s.whatsapp.net", {
+            kind: "buttons", text: "Oi",
+            buttons: [{ id: "site", title: "Abrir", type: "url", url: "https://exemplo.com" }],
+        });
+        expect(cta[0].content[0].content[0].attrs.name).toBe("cta_url");
+
+        const semPayload = interactiveAdditionalNodes("5511999999999@s.whatsapp.net");
+        expect(semPayload[0].content[0].content[0].attrs.name).toBe("mixed");
+
+        const group = interactiveAdditionalNodes("120363000000000000@g.us", {
+            kind: "buttons", text: "Oi", buttons: [{ id: "sim", title: "Sim" }],
+        });
         expect(group.map((n: any) => n.tag)).toEqual(["biz"]);
+        expect(group[0].content[0].content[0].attrs.name).toBe("quick_reply");
+    });
+
+    it("lista vira listMessage clássica com biz hospedado Meta", () => {
+        const payload = {
+            kind: "list" as const, text: "Escolha um serviço", title: "WooTech", footer: "Toque para ver",
+            button_text: "Ver opções",
+            sections: [{ title: "Serviços", rows: [{ id: "crm", title: "CRM", description: "WooChat" }, { id: "site", title: "Site" }] }],
+        };
+        const content = buildInteractiveContent(payload);
+        expect(content.interactiveMessage).toBeUndefined();
+        expect(content.listMessage).toMatchObject({
+            title: "WooTech", description: "Escolha um serviço", buttonText: "Ver opções",
+            listType: 1, footerText: "Toque para ver",
+        });
+        expect(content.listMessage?.sections?.[0].rows).toEqual([
+            { title: "CRM", description: "WooChat", rowId: "crm" },
+            { title: "Site", description: "", rowId: "site" },
+        ]);
+
+        const nodes = interactiveAdditionalNodes("5511999999999@s.whatsapp.net", payload);
+        expect(nodes).toHaveLength(1);
+        expect(nodes[0].tag).toBe("biz");
+        expect(nodes[0].attrs.actual_actors).toBe("2");
+        expect(nodes[0].attrs.host_storage).toBe("2");
+        expect(Number(nodes[0].attrs.privacy_mode_ts)).toBeGreaterThan(1_700_000_000);
+        expect(nodes[0].content[0]).toMatchObject({ tag: "quality_control", attrs: { source_type: "third_party" } });
     });
 
     it("validação rejeita payloads fora do limite do WhatsApp", () => {
@@ -139,6 +179,15 @@ describe("botões interativos (native flow)", () => {
         expect(message.viewOnceMessage).toBeFalsy();
         expect(options.messageId).toBe(result.key.id);
         expect(options.additionalNodes.map((n: any) => n.tag)).toEqual(["biz", "bot"]);
+        expect(options.additionalNodes[0].content[0].content[0].attrs.name).toBe("quick_reply");
+
+        await sendInteractive(socket, "5511999999999@s.whatsapp.net", {
+            kind: "list", text: "Cardápio", button_text: "Ver",
+            sections: [{ rows: [{ id: "a", title: "A" }] }],
+        });
+        const [, listMessage, listOptions] = socket.relayMessage.mock.calls[1] as any[];
+        expect(listMessage.listMessage.buttonText).toBe("Ver");
+        expect(listOptions.additionalNodes[0].attrs.actual_actors).toBe("2");
 
         const poll = await sendInteractive(socket, "5511999999999@s.whatsapp.net", {
             kind: "poll", text: "Qual?", options: ["A", "B"],
