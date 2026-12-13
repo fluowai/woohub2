@@ -24,8 +24,8 @@ const sendSchema = z
         quoted_message_id: z.string().optional(),
         ...interactiveFieldsSchema,
     })
-    .refine((body) => !(body.media_url && (body.buttons || body.list || body.poll)), {
-        message: "Mensagem interativa (buttons/list/poll) não combina com media_url",
+    .refine((body) => !(body.media_url && (body.buttons || body.list || body.poll || body.carousel || body.pix || body.request_payment)), {
+        message: "Mensagem interativa não combina com media_url (use header_media)",
     })
     .refine((body) => !!body.text !== !!body.media_url, {
         message: "Informe exatamente um dos campos: text ou media_url",
@@ -100,11 +100,12 @@ export async function POST(
                         where: { sessionId: ref.id, keyId: result.key.id },
                         select: { id: true, status: true },
                     });
-                    // SENT = aceito pelo canal; entrega/renderização só via polling/webhook.
+                    // QUEUED/PENDING = sem ack ainda; SENT/DELIVERED/READ só
+                    // quando o ack casar pelo key_id (polling/webhook).
                     return v1Ok({
-                        status: local?.status ?? "SENT",
+                        status: local?.status ?? result.status,
                         type: interactive.payload.kind,
-                        message_id: local?.id ?? null,
+                        message_id: local?.id ?? result.message_id ?? null,
                         key_id: result.key.id,
                         to: jid,
                     });

@@ -5,7 +5,8 @@ import { toPhoneJid, resolveWhatsAppJid } from "@/lib/phone";
 import { waManager } from "@/modules/whatsapp/manager";
 import { onMessageSent } from "@/lib/webhook";
 import Sticker from "wa-sticker-formatter";
-import { sendInteractive, type InteractivePayload } from "@/modules/whatsapp/interactive";
+import { redactInteractive, sendInteractive, type InteractivePayload } from "@/modules/whatsapp/interactive";
+import { logger } from "@/lib/logger";
 import { safeFetch } from "@/lib/security/ssrf";
 
 /**
@@ -386,8 +387,11 @@ export class ChatService {
     }
 
     /**
-     * Envia mensagem interativa (botões/lista/enquete) via native flow.
-     * Retorno = aceitação pelo canal (relay), não entrega nem renderização.
+     * Envia mensagem interativa (matriz de formatos) com rastreio real:
+     * persiste PENDING com o key_id ANTES do relay (conteúdo interativo
+     * redigido, sem copy_code/chave Pix), relay falhando marca FAILED e
+     * o retorno é QUEUED — SENT/DELIVERED/READ só quando o ack casar
+     * pelo key_id no store (messages.update/message-receipt.update).
      */
     static async sendInteractiveMessage(sessionId: string, jid: string, payload: InteractivePayload) {
         const instance = waManager.getInstance(sessionId);
@@ -398,19 +402,60 @@ export class ChatService {
             sessionId,
             socket: instance.socket,
         });
-        const result = await sendInteractive(instance.socket, targetJid, payload);
+        const dbSession = await prisma.session.findUnique({
+            where: { sessionId },
+            select: { id: true },
+        });
+        let messageId: string | null = null;
+        let queuedKeyId: string | null = null;
 
-        // Webhook/persistência no mesmo caminho do texto (não bloqueante).
         try {
-            onMessageSent(sessionId, {
-                key: { id: result.key.id, remoteJid: targetJid, fromMe: true },
-                message: { conversation: payload.text },
-                messageTimestamp: Math.floor(Date.now() / 1000),
-            }).catch((e) => console.error("Webhook error:", e));
-        } catch {
-            // não bloqueante
+            const result = await sendInteractive(instance.socket, targetJid, payload, {
+                sessionId,
+                onQueued: async (keyId) => {
+                    queuedKeyId = keyId;
+                    if (!dbSession) return;
+                    const row = await prisma.message.upsert({
+                        where: { sessionId_keyId: { sessionId: dbSession.id, keyId } },
+                        create: {
+                            sessionId: dbSession.id,
+                            remoteJid: normalizeJid(targetJid),
+                            fromMe: true,
+                            keyId,
+                            type: "TEXT",
+                            content: JSON.stringify({ interactive: redactInteractive(payload) }),
+                            status: "PENDING",
+                            timestamp: new Date(),
+                        },
+                        update: {},
+                        select: { id: true },
+                    });
+                    messageId = row.id;
+                },
+            });
+
+            // Webhook com o conteúdo interativo real (não só conversation).
+            try {
+                onMessageSent(sessionId, {
+                    key: { id: result.key.id, remoteJid: targetJid, fromMe: true },
+                    message: result.content ?? { conversation: payload.text },
+                    messageTimestamp: Math.floor(Date.now() / 1000),
+                }).catch((e) => logger.error("Webhook", "Error in onMessageSent (interactive)", e));
+            } catch {
+                // não bloqueante
+            }
+            return { ...result, message_id: messageId };
+        } catch (error) {
+            if (dbSession && queuedKeyId) {
+                await prisma.message
+                    .updateMany({
+                        where: { sessionId: dbSession.id, keyId: queuedKeyId, status: "PENDING" },
+                        data: { status: "FAILED" },
+                    })
+                    .catch(() => undefined);
+            }
+            throw error;
         }
-        return result;
     }
 
     /**

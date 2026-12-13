@@ -46,7 +46,7 @@ export async function POST(
         const interactive = toInteractivePayload(parsed.data);
         if (!interactive) {
             return NextResponse.json(
-                { status: false, message: "Informe um de: buttons, list ou poll" },
+                { status: false, message: "Informe um de: buttons, list, poll, carousel, pix ou request_payment" },
                 { status: 400 }
             );
         }
@@ -64,8 +64,8 @@ export async function POST(
         const result = await ChatService.sendInteractiveMessage(sessionId, jid, interactive.payload);
         return NextResponse.json({
             status: true,
-            message: "Aceito pelo canal (SENT não confirma entrega/renderização)",
-            data: { status: "SENT", type: interactive.payload.kind, key_id: result.key.id, to: jid },
+            message: "QUEUED: stanza escrita no socket, sem ack do servidor ainda (entrega/renderização só com ack no aparelho)",
+            data: { status: result.status, type: interactive.payload.kind, key_id: result.key.id, message_id: result.message_id, to: jid },
         });
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

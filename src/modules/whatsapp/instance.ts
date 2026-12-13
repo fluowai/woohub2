@@ -9,6 +9,16 @@ import { prisma } from "@/lib/prisma";
 import { loadPrismaAuthState } from "./auth/usePrismaAuthState";
 import { Server } from "socket.io";
 import pino from "pino";
+
+/**
+ * Nível do logger Baileys/Signal com teto: debug/trace despejam
+ * SessionEntry (chave privada) no log do container — nunca acima de
+ * "info", e o dump do libsignal está removido via patch-package.
+ */
+function baileysLogLevel(): string {
+    const raw = (process.env.BAILEYS_LOG_LEVEL || "error").toLowerCase();
+    return ["error", "warn", "info"].includes(raw) ? raw : "error";
+}
 import { bindSessionStore } from "./store";
 import { syncGroups } from "./store/groups";
 import { bindContactSync } from "./store/contacts";
@@ -118,11 +128,11 @@ export class WhatsAppInstance {
 
         this.socket = makeWASocket({
             version,
-            logger: pino({ level: process.env.BAILEYS_LOG_LEVEL || "error" }) as any,
+            logger: pino({ level: baileysLogLevel() }) as any,
             printQRInTerminal: false,
             auth: {
                 creds: state.creds,
-                keys: makeCacheableSignalKeyStore(state.keys, pino({ level: process.env.BAILEYS_LOG_LEVEL || "error" }) as any),
+                keys: makeCacheableSignalKeyStore(state.keys, pino({ level: baileysLogLevel() }) as any),
             },
             // Identidade exibida pelo WhatsApp ao usuário. Mantemos a marca
             // WooHub em vez de expor o ambiente técnico de execução.

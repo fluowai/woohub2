@@ -8,6 +8,8 @@ import { resolveToPhoneJid, isLidJid, normalizeJid } from "@/lib/jid-utils";
 import { Server } from "socket.io";
 import { logger } from "@/lib/logger";
 import { emitToInstance } from "@/lib/realtime";
+import { mapAckStatus, mapReceiptStatus, shouldAdvanceStatus } from "../ack";
+import { maskJid } from "../interactive";
 
 export const bindSessionStore = (sock: WASocket, sessionId: string, io: Server | null) => {
     // Set start time for uptime command
@@ -167,38 +169,52 @@ export const bindSessionStore = (sock: WASocket, sessionId: string, io: Server |
         }
     });
 
-    // Handle Message Status Updates
+    // Ack/receipt real: casa pelo key_id, nunca regride status, loga
+    // woohub.ack e só dispara webhook quando o status avança de verdade.
+    // Update sem status NÃO é ack (antes virava PENDING e rebaixava).
+    const applyAck = async (keyId: string, remoteJid: string | undefined, next: string | null, source: string) => {
+        if (!dbSessionId || !next) return;
+        const current = await prisma.message.findUnique({
+            where: { sessionId_keyId: { sessionId: dbSessionId, keyId } },
+            select: { id: true, status: true },
+        });
+        if (!current) {
+            logger.info("Ack", JSON.stringify({ event: "woohub.ack", phase: "unmatched", session: sessionId, key_id: keyId, to: remoteJid ? maskJid(remoteJid) : undefined, status: next, source }));
+            return;
+        }
+        if (!shouldAdvanceStatus(current.status, next)) {
+            logger.info("Ack", JSON.stringify({ event: "woohub.ack", phase: "no_regress", session: sessionId, key_id: keyId, from: current.status, status: next, source }));
+            return;
+        }
+        if (current.status !== next) {
+            await prisma.message.update({ where: { id: current.id }, data: { status: next as any } });
+        }
+        logger.info("Ack", JSON.stringify({ event: "woohub.ack", phase: "applied", session: sessionId, key_id: keyId, to: remoteJid ? maskJid(remoteJid) : undefined, from: current.status, status: next, source, ts: new Date().toISOString() }));
+        dispatchWebhook(sessionId, "message.status", { keyId, remoteJid, status: next });
+    };
+
     sock.ev.on('messages.update', async (updates) => {
         if (!dbSessionId) return;
-
         for (const update of updates) {
             try {
                 const keyId = update.key?.id;
                 if (!keyId) continue;
-
-                const statusMap: Record<number, string> = {
-                    0: 'PENDING',
-                    1: 'SENT',
-                    2: 'DELIVERED',
-                    3: 'READ',
-                    4: 'READ', // Played
-                };
-
-                const status = statusMap[update.update?.status || 0] || 'PENDING';
-
-                await prisma.message.updateMany({
-                    where: { sessionId: dbSessionId, keyId },
-                    data: { status: status as any }
-                });
-
-                // Dispatch webhook for message status update
-                dispatchWebhook(sessionId, "message.status", {
-                    keyId,
-                    remoteJid: update.key?.remoteJid,
-                    status
-                });
+                await applyAck(keyId, update.key?.remoteJid ?? undefined, mapAckStatus(update.update?.status), "messages.update");
             } catch (e) {
                 logger.error("Store", "Error updating message status", e);
+            }
+        }
+    });
+
+    sock.ev.on('message-receipt.update', async (updates) => {
+        if (!dbSessionId) return;
+        for (const update of updates as any[]) {
+            try {
+                const keyId = update.key?.id;
+                if (!keyId) continue;
+                await applyAck(keyId, update.key?.remoteJid ?? undefined, mapReceiptStatus(update.receipt), "message-receipt.update");
+            } catch (e) {
+                logger.error("Store", "Error updating message receipt", e);
             }
         }
     });
@@ -405,10 +421,11 @@ async function processAndSaveMessage(
 
     if (existingMessage) {
         // Message exists! Update status if changed, but DO NOT re-trigger webhooks/bot
-        if (fromMe && existingMessage.status !== 'SENT') {
+        const ackStatus = mapAckStatus((msg as any).status);
+        if (fromMe && ackStatus && shouldAdvanceStatus(existingMessage.status, ackStatus) && existingMessage.status !== ackStatus) {
             await prisma.message.update({
                 where: { id: existingMessage.id },
-                data: { status: 'SENT' }
+                data: { status: ackStatus as any }
             });
         }
         // Return null to indicate "Not New"
@@ -445,6 +462,14 @@ async function processAndSaveMessage(
     } else if (messageContent?.locationMessage) {
         messageType = "LOCATION";
         text = `${messageContent.locationMessage.degreesLatitude},${messageContent.locationMessage.degreesLongitude}`;
+    } else if (messageContent?.interactiveMessage) {
+        text = messageContent.interactiveMessage.body?.text || "";
+    } else if (messageContent?.listMessage) {
+        text = messageContent.listMessage.description || messageContent.listMessage.title || "";
+    } else if ((messageContent as any)?.buttonsMessage) {
+        text = (messageContent as any).buttonsMessage.contentText || "";
+    } else if ((messageContent as any)?.pollCreationMessage) {
+        text = (messageContent as any).pollCreationMessage.name || "";
     } else if (messageContent?.contactMessage) {
         messageType = "CONTACT";
         text = messageContent.contactMessage.displayName || "";
@@ -507,7 +532,7 @@ async function processAndSaveMessage(
                 type: messageType as any,
                 content: text,
                 mediaUrl: fileUrl, // Save Media URL
-                status: fromMe ? "SENT" : "PENDING",
+                status: (fromMe ? (mapAckStatus((msg as any).status) ?? "PENDING") : "PENDING") as any,
                 timestamp,
                 quoteId
             }

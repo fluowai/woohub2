@@ -82,7 +82,7 @@ describe("botões interativos (native flow)", () => {
         expect(group[0].content[0].content[0].attrs.name).toBe("quick_reply");
     });
 
-    it("lista vira listMessage clássica com biz hospedado Meta", () => {
+    it("lista vira listMessage clássica com biz>list product_list v=2", () => {
         const payload = {
             kind: "list" as const, text: "Escolha um serviço", title: "WooTech", footer: "Toque para ver",
             button_text: "Ver opções",
@@ -102,10 +102,7 @@ describe("botões interativos (native flow)", () => {
         const nodes = interactiveAdditionalNodes("5511999999999@s.whatsapp.net", payload);
         expect(nodes).toHaveLength(1);
         expect(nodes[0].tag).toBe("biz");
-        expect(nodes[0].attrs.actual_actors).toBe("2");
-        expect(nodes[0].attrs.host_storage).toBe("2");
-        expect(Number(nodes[0].attrs.privacy_mode_ts)).toBeGreaterThan(1_700_000_000);
-        expect(nodes[0].content[0]).toMatchObject({ tag: "quality_control", attrs: { source_type: "third_party" } });
+        expect(nodes[0].content[0]).toMatchObject({ tag: "list", attrs: { type: "product_list", v: "2" } });
     });
 
     it("validação rejeita payloads fora do limite do WhatsApp", () => {
@@ -134,8 +131,17 @@ describe("botões interativos (native flow)", () => {
         expect(validateInteractive({ kind: "poll", text: "?", options: ["a", "a"] })).toMatch(/únicas/);
         // Pix copia e cola (longo) cabe no botão copiar; telefone formatado é aceito
         const pix = "00020126580014BR.GOV.BCB.PIX0136" + "a".repeat(140) + "5204000053039865802BR6304ABCD";
+        // copy sem header de mídia some no WhatsApp comum: rejeitado
         expect(validateInteractive({
             kind: "buttons", text: "Pague no Pix",
+            buttons: [
+                { id: "pix", title: "Copiar Pix", type: "copy", copy_code: pix },
+                { id: "ligar", title: "Ligar", type: "call", phone: "+55 (48) 99999-9999" },
+            ],
+        })).toMatch(/header_media/);
+        expect(validateInteractive({
+            kind: "buttons", text: "Pague no Pix",
+            header_media: { type: "document", url: "https://exemplo.com/pix.pdf", file_name: "pix.pdf" },
             buttons: [
                 { id: "pix", title: "Copiar Pix", type: "copy", copy_code: pix },
                 { id: "ligar", title: "Ligar", type: "call", phone: "+55 (48) 99999-9999" },
@@ -144,6 +150,7 @@ describe("botões interativos (native flow)", () => {
         // 3 ações ou ação+resposta: WhatsApp descarta em silêncio, rejeitar
         expect(validateInteractive({
             kind: "buttons", text: "Oi",
+            header_media: { type: "image", url: "https://exemplo.com/a.jpg" },
             buttons: [
                 { id: "pix", title: "Copiar", type: "copy", copy_code: "x" },
                 { id: "ligar", title: "Ligar", type: "call", phone: "5548999999999" },
@@ -159,6 +166,7 @@ describe("botões interativos (native flow)", () => {
         })).toMatch(/não podem misturar/);
         expect(validateInteractive({
             kind: "buttons", text: "Oi",
+            header_media: { type: "image", url: "https://exemplo.com/a.jpg" },
             buttons: [{ id: "pix", title: "Copiar", type: "copy", copy_code: "x".repeat(1025) }],
         })).toMatch(/1024/);
     });
@@ -187,14 +195,17 @@ describe("botões interativos (native flow)", () => {
         });
         const [, listMessage, listOptions] = socket.relayMessage.mock.calls[1] as any[];
         expect(listMessage.listMessage.buttonText).toBe("Ver");
-        expect(listOptions.additionalNodes[0].attrs.actual_actors).toBe("2");
+        expect(listOptions.additionalNodes[0].content[0].attrs).toEqual({ type: "product_list", v: "2" });
 
         const poll = await sendInteractive(socket, "5511999999999@s.whatsapp.net", {
             kind: "poll", text: "Qual?", options: ["A", "B"],
         });
-        expect(socket.sendMessage).toHaveBeenCalledWith("5511999999999@s.whatsapp.net", {
-            poll: { name: "Qual?", values: ["A", "B"], selectableCount: 1 },
-        });
-        expect(poll.key.id).toBe("POLL1");
+        expect(socket.sendMessage).toHaveBeenCalledWith(
+            "5511999999999@s.whatsapp.net",
+            { poll: { name: "Qual?", values: ["A", "B"], selectableCount: 1 } },
+            { messageId: expect.any(String) }
+        );
+        expect(poll.status).toBe("QUEUED");
+        expect(poll.key.id).toMatch(/^3EB0/);
     });
 });
