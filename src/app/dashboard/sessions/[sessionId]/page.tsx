@@ -50,6 +50,7 @@ const STATUS_LABELS: Record<string, string> = {
     DISCONNECTED: "Desconectada",
     STARTING: "Iniciando",
     NUMBER_MISMATCH: "Número divergente",
+    LOGGED_OUT: "Deslogada pelo WhatsApp",
 };
 
 export default function SessionDetailPage() {
@@ -178,15 +179,17 @@ export default function SessionDetailPage() {
         const tick = async () => {
             try {
                 const res = await fetch(`/api/sessions/${sessionId}/qr`);
+                if (cancelled || !res.ok) return;
+                const data = await res.json();
                 if (cancelled) return;
-                if (res.status === 400) {
+                if (data.connected) {
+                    // Conectada: para o polling (shouldPollQr vira false).
                     setQrCode(null);
                     setSession(prev => (prev ? { ...prev, status: "CONNECTED" } : prev));
+                    fetchSession();
                     return;
                 }
-                if (res.status !== 200) return;
-                const data = await res.json();
-                if (!cancelled && data.qr) setQrCode(data.qr);
+                if (data.qr) setQrCode(data.qr);
             } catch {
                 // network hiccup: keep polling
             }
@@ -313,6 +316,12 @@ export default function SessionDetailPage() {
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
+            {session.status === "LOGGED_OUT" && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 break-words">
+                    <p className="font-bold">O WhatsApp deslogou esta instância (dispositivo removido).</p>
+                    <p className="mt-1">As credenciais antigas foram apagadas e não há reconexão automática. Para voltar: clique em &quot;Obter QR Code&quot; abaixo e escaneie em WhatsApp &gt; Aparelhos conectados &gt; Conectar aparelho.</p>
+                </div>
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
                 <Button variant="ghost" asChild className="self-start">
                     <Link href="/dashboard/sessions">
@@ -374,7 +383,7 @@ export default function SessionDetailPage() {
                 {/* Status Card */}
                 <Card className="md:col-span-2">
                     <CardHeader>
-                        <CardTitle className="flex items-center justify-between">
+                        <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                             Status da instância
                             <div className={`px-3 py-1 rounded-full text-xs font-bold ${session.status === 'CONNECTED' ? 'bg-green-100 text-green-700' :
                                 session.status === 'STOPPED' || session.status === 'NUMBER_MISMATCH' ? 'bg-red-100 text-red-700' :
@@ -386,14 +395,14 @@ export default function SessionDetailPage() {
                         <CardDescription>Status de conexão em tempo real e tempo ativo.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                             <div className="p-4 bg-gray-50 rounded-lg">
                                 <span className="text-sm text-gray-500 block">Tempo ativo</span>
-                                <span className="text-xl font-mono font-medium">{formatUptime(uptime)}</span>
+                                <span className="text-lg sm:text-xl font-mono font-medium break-words">{formatUptime(uptime)}</span>
                             </div>
                             <div className="p-4 bg-gray-50 rounded-lg">
                                 <span className="text-sm text-gray-500 block">Conectado como</span>
-                                <span className="text-lg font-medium truncate">{session.me?.name || session.me?.id || "-"}</span>
+                                <span className="text-base sm:text-lg font-medium break-all">{session.me?.name || session.me?.id || session.linkedPhone || "-"}</span>
                             </div>
                         </div>
 
@@ -401,11 +410,11 @@ export default function SessionDetailPage() {
                         {session.status === 'CONNECTED' && systemMetrics && (
                             <div className="mt-4 pt-4 border-t">
                                         <h4 className="text-sm font-semibold mb-3 flex items-center gap-2"><Activity className="h-4 w-4" /> Saúde do sistema</h4>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                                     <div className="bg-slate-50 p-3 rounded border text-center relative overflow-hidden">
                                         <Wifi className="h-4 w-4 text-slate-400 absolute top-2 right-2" />
                                         <div className="text-xs text-slate-500">Ping</div>
-                                        <div className="font-bold text-green-600 mt-1">{systemMetrics.ping}</div>
+                                        <div className={`font-bold mt-1 break-words ${systemMetrics.ping === "Offline" ? "text-red-600" : "text-green-600"}`}>{systemMetrics.ping}</div>
                                     </div>
                                     <div className="bg-slate-50 p-3 rounded border text-center">
                                         <div className="text-xs text-slate-500">Contatos salvos</div>
@@ -425,8 +434,8 @@ export default function SessionDetailPage() {
                         )}
 
                         {qrCode && (
-                            <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-white relative group">
-                                <QRCodeSVG value={qrCode} size={256} />
+                            <div className="flex flex-col items-center justify-center p-4 sm:p-6 border-2 border-dashed rounded-lg bg-white relative group min-w-0">
+                                <QRCodeSVG value={qrCode} size={256} className="w-[min(256px,80vw)] h-auto" />
                                 <p className="mt-4 text-sm text-gray-500 animate-pulse">Escaneie com o WhatsApp para conectar</p>
                                 <p className="mt-1 text-xs text-gray-400">Se o QR expirar ou falhar, clique em &quot;Gerar novo QR Code&quot;.</p>
 
@@ -434,7 +443,7 @@ export default function SessionDetailPage() {
                                     <div className="flex flex-col items-center gap-3">
                                         <div className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Ou vincule pelo número de telefone</div>
                                         <div className="flex flex-col w-full max-w-sm gap-2 mt-1">
-                                            <div className="flex gap-2">
+                                            <div className="flex flex-col sm:flex-row gap-2">
                                                 <Input
                                                     placeholder="628123456789"
                                                     value={phoneNumber}

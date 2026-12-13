@@ -138,13 +138,7 @@ export function MobileNav({ appName = "Woohub", theme, userRole: propUserRole }:
     const { data: session } = useSession();
     // @ts-ignore
     const sessionRole = session?.user?.role;
-    let userRole = propUserRole || sessionRole;
-
-    if (pathname.startsWith("/dashboard/mega-admin")) {
-        userRole = "MEGA_ADMIN";
-    } else if (pathname.startsWith("/dashboard/super-admin")) {
-        userRole = "SUPER_ADMIN";
-    }
+    const userRole = propUserRole || sessionRole;
 
     // Hook chamado incondicionalmente (regras do React): o valor so entra em
     // uso quando `theme` nao e passado pelo pai.
@@ -208,13 +202,13 @@ export function MobileNav({ appName = "Woohub", theme, userRole: propUserRole }:
                                                 gap-3 px-3.5 py-2.5
                                                 ${isActive(href)
                                                     ? "text-white bg-[#FF6600] font-bold shadow-md shadow-orange-600/30"
-                                                    : "text-slate-300 hover:bg-slate-800/50 hover:text-white"
+                                                    : "text-slate-800 hover:bg-orange-50 hover:text-slate-950"
                                                 }
                                             `}
                                         >
                                             <Icon
                                                 size={18}
-                                                className={`flex-shrink-0 transition-colors duration-200 ${isActive(href) ? "text-white" : "text-slate-400 group-hover:text-white"}`}
+                                                className={`flex-shrink-0 transition-colors duration-200 ${isActive(href) ? "text-white" : "text-slate-500 group-hover:text-[#FF6600]"}`}
                                             />
                                             <span className="truncate">{label}</span>
                                         </Link>

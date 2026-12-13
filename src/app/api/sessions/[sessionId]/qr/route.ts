@@ -28,11 +28,16 @@ export async function GET(
         const isConnected = instance?.status === "CONNECTED" || !!instance?.socket?.user;
 
         if (isConnected) {
+            const phone = instance?.linkedPhone
+                || instance?.socket?.user?.id?.split(":")[0]?.split("@")[0]
+                || null;
             return NextResponse.json({
-                error: "Already connected",
+                success: true,
                 connected: true,
-                status: instance?.status
-            }, { status: 400 });
+                qr: null,
+                status: "CONNECTED",
+                phone,
+            });
         }
 
         // Preferred source: the QR held by the running instance (rotated every ~20s).
@@ -66,12 +71,14 @@ export async function GET(
             });
         }
 
+        // Ainda conectando/sem QR: 200 com qr null (polling sem erro 404).
         return NextResponse.json({
-            error: "QR code not available. Session may be connecting...",
+            success: true,
+            connected: false,
             qr: null,
-            status: session?.status ?? "UNKNOWN",
+            status: session?.status ?? instance?.status ?? "UNKNOWN",
             running: !!instance
-        }, { status: 404 });
+        });
 
     } catch (error) {
         console.error("Get QR error:", error);

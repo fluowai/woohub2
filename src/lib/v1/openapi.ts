@@ -367,10 +367,12 @@ export function getV1Spec() {
                         "WhatsApp, **não** entregue ao destinatário: acompanhe por " +
                         "`GET /api/v1/instances/{instanceId}/messages/{messageId}`.\n\n" +
                         "**Interativo:** com `text` + um de `buttons` (1–3 botões `id`/`title`, tipos " +
-                        "`reply`|`url`|`copy`|`call`), `list` (lista `single_select`, até 10 linhas) ou " +
-                        "`poll` (enquete, 2–12 opções), a resposta traz `type: buttons|list|poll`. " +
-                        "`title`/`footer` são opcionais. Botões/lista usam native flow do WhatsApp; " +
-                        "a renderização pode variar por aparelho/versão — `SENT` não a confirma.\n\n" +
+                        "`reply`|`url`|`copy`|`call`; `format: button_legacy` = clássico só reply; " +
+                        "`copy` exige `header_media` imagem/documento), `list` (clássica product_list, até 10 linhas), " +
+                        "`poll` (2–12 opções), `carousel` (cartões com imagem), `pix` (payment_info) ou " +
+                        "`request_payment` (review_and_pay). A resposta interativa é `QUEUED`/`PENDING` " +
+                        "(stanza no socket, sem ack): `SENT`/`DELIVERED`/`READ` só quando o ack casar pelo " +
+                        "`key_id` — acompanhe por polling/webhook `message.status`. Renderização varia por aparelho.\n\n" +
                         "Use o cabeçalho `Idempotency-Key` para tornar o envio seguro contra repetição.",
                     parameters: [
                         ...instanceParam(),

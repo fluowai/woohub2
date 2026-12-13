@@ -32,15 +32,21 @@ export async function POST(
 
         const parsed = bodySchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) {
+            const issue = parsed.error.issues[0];
+            const field = issue?.path.join(".");
             return NextResponse.json(
-                { status: false, message: "Corpo inválido", details: parsed.error.flatten() },
+                {
+                    status: false,
+                    message: field ? `Corpo inválido: ${field} — ${issue.message}` : "Corpo inválido",
+                    details: parsed.error.flatten(),
+                },
                 { status: 400 }
             );
         }
         const interactive = toInteractivePayload(parsed.data);
         if (!interactive) {
             return NextResponse.json(
-                { status: false, message: "Informe um de: buttons, list ou poll" },
+                { status: false, message: "Informe um de: buttons, list, poll, carousel, pix ou request_payment" },
                 { status: 400 }
             );
         }
@@ -58,8 +64,8 @@ export async function POST(
         const result = await ChatService.sendInteractiveMessage(sessionId, jid, interactive.payload);
         return NextResponse.json({
             status: true,
-            message: "Aceito pelo canal (SENT não confirma entrega/renderização)",
-            data: { status: "SENT", type: interactive.payload.kind, key_id: result.key.id, to: jid },
+            message: "QUEUED: stanza escrita no socket, sem ack do servidor ainda (entrega/renderização só com ack no aparelho)",
+            data: { status: result.status, type: interactive.payload.kind, key_id: result.key.id, message_id: result.message_id, to: jid },
         });
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

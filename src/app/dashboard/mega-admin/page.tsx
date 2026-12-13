@@ -222,7 +222,7 @@ export default function MegaAdminDashboard() {
     };
 
     return (
-        <div className="space-y-6 max-w-7xl mx-auto">
+        <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto min-w-0">
             {/* Header matching mockup */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -256,7 +256,7 @@ export default function MegaAdminDashboard() {
                 {/* Card 1: Revendedores ativos */}
                 <Link href="/dashboard/mega-admin/resellers" className="group">
                     <Card className="bg-white border-slate-200 hover:border-orange-200 transition-all shadow-xs h-full rounded-2xl">
-                        <CardContent className="p-6 flex items-center justify-between">
+                        <CardContent className="p-4 sm:p-6 flex items-center justify-between gap-3 min-w-0">
                             <div className="flex items-center gap-4">
                                 <div className="h-12 w-12 rounded-full bg-orange-50 flex items-center justify-center text-[#ff5a00] flex-shrink-0">
                                     <Users className="h-6 w-6" />
@@ -276,7 +276,7 @@ export default function MegaAdminDashboard() {
                 {/* Card 2: Clientes diretos */}
                 <Link href="/dashboard/mega-admin/direct-clients" className="group">
                     <Card className="bg-white border-slate-200 hover:border-orange-200 transition-all shadow-xs h-full rounded-2xl">
-                        <CardContent className="p-6 flex items-center justify-between">
+                        <CardContent className="p-4 sm:p-6 flex items-center justify-between gap-3 min-w-0">
                             <div className="flex items-center gap-4">
                                 <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 flex-shrink-0">
                                     <Users className="h-6 w-6" />
@@ -296,7 +296,7 @@ export default function MegaAdminDashboard() {
                 {/* Card 3: Instâncias conectadas */}
                 <Link href="/dashboard/mega-admin/instances" className="group">
                     <Card className="bg-white border-slate-200 hover:border-orange-200 transition-all shadow-xs h-full rounded-2xl">
-                        <CardContent className="p-6 flex items-center justify-between">
+                        <CardContent className="p-4 sm:p-6 flex items-center justify-between gap-3 min-w-0">
                             <div className="flex items-center gap-4">
                                 <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 flex-shrink-0">
                                     <Server className="h-6 w-6" />
@@ -401,7 +401,7 @@ export default function MegaAdminDashboard() {
                                 <ChevronRight className="h-4 w-4 text-slate-400" />
                             </CardHeader>
                             <CardContent className="p-6 space-y-6">
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                                     {/* Verificados */}
                                     <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex items-center gap-3">
                                         <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
@@ -477,7 +477,7 @@ export default function MegaAdminDashboard() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                                         Nome do Responsável *
@@ -521,7 +521,7 @@ export default function MegaAdminDashboard() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                                         Cota de Instâncias *
@@ -632,7 +632,7 @@ export default function MegaAdminDashboard() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                                         Nome do Responsável *

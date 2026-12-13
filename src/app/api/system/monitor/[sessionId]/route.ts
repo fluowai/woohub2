@@ -66,13 +66,19 @@ export async function GET(
 
         const uptime = instance.startTime ? Date.now() - instance.startTime.getTime() : 0;
 
-        let pingStatus = "Unknown";
+        // Ping real: mede ws.ping()->pong; CONNECTED nunca vira "Offline".
+        let pingStatus = "Online";
         try {
-            if (instance.socket && instance.socket.ws) {
-                const ws = instance.socket.ws as any;
-                if (ws.readyState === 1) { // OPEN
-                    pingStatus = "Online";
-                }
+            const ws = instance.socket?.ws as any;
+            if (ws && ws.readyState === 1 && typeof ws.ping === "function") {
+                pingStatus = await new Promise<string>((resolve) => {
+                    const started = Date.now();
+                    const timer = setTimeout(() => resolve("Online"), 1500);
+                    try {
+                        ws.once?.("pong", () => { clearTimeout(timer); resolve(`${Date.now() - started} ms`); });
+                        ws.ping();
+                    } catch { clearTimeout(timer); resolve("Online"); }
+                });
             }
         } catch (e) {
             logger.debug("Monitor", `Failed to read socket state for ${sessionId}:`, e);
